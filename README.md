@@ -43,8 +43,10 @@ npm run dev
 
 1. Click on the game area to focus
 2. Type the Zhuyin (Bopomofo) representation of the displayed Chinese characters
-3. Cursor will move to the next word when current word is finished
-4. Complete as many words as possible before the timer runs out
+3. Before a syllable is committed, typing another 聲母, 介音, or 韻母 replaces that slot, as in a real 注音輸入法
+4. Press a tone key (`ˊˇˋ˙`) or Space (first tone) to commit the syllable
+5. Cursor will move to the next word when current word is finished
+6. Complete as many words as possible before the timer runs out
 
 ## Contributing
 

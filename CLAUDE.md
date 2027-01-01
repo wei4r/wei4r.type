@@ -8,6 +8,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `npm run build` - Build for production
 - `npm run start` - Start production server
 - `npm run lint` - Run ESLint to check code quality
+- `npm test` - Run reading-buffer and game-session unit tests
+- `npm run typecheck` - Run TypeScript without emitting files
 
 ## Project Overview
 
@@ -37,13 +39,15 @@ The app uses a custom hooks architecture with clear separation of concerns:
 
 **Game Logic** (src/logic.ts):
 - `updateCursor()` - DOM-based cursor positioning system
-- `moveCurrent()` - Handles cursor movement and validation
-- `checkCorrect()` - Validates input against expected Zhuyin with alternative key support
+- `applyCommittedSyllable()` / `clearCommittedSyllable()` - Commit or reopen one syllable
+- `updateWordCorrect()` - A word stays unfinished while any letter is null, then is correct only if every letter is correct
 
 **Input Handling**:
-- Supports Zhuyin characters and alternative QWERTY mappings (alter_key object)
-- Backspace can move between words if previous word was incorrect
-- Real-time visual feedback for correct/incorrect letters
+- Composes one syllable at a time in a 注音 reading buffer (聲母 / 介音 / 韻母 / 聲調)
+- A key whose slot is already filled replaces that slot until a tone key or Space commits
+- Supports Zhuyin characters and 大千 QWERTY mappings
+- Backspace removes the last filled slot, then can uncommit the previous syllable
+- Accuracy is judged on the committed syllable; pre-commit corrections are not errors
 
 ### Firebase Integration
 - Visit counter API endpoint at `/api/visit.js`
@@ -61,4 +65,4 @@ The app uses a custom hooks architecture with clear separation of concerns:
 - Game state is managed through refs and useState, not external state management
 - Cursor positioning uses getBoundingClientRect() for precise placement
 - Word progression triggers new word generation to maintain continuous gameplay
-- Alternative key mappings allow standard keyboard users to type Zhuyin characters
+- 大千 QWERTY mappings live in `src/zhuyin/readingBuffer.ts`
