@@ -71,7 +71,8 @@ div .game:focus{
     text-align: center;
     font-size: 2.5rem;
     font-weight: 100;
-    /* display:none; */
+    z-index: 3;
+    background: rgba(5, 11, 31, 0.35);
 }
 .game:focus .focus_error{
     display:none;
@@ -147,6 +148,15 @@ div.word{
     color: var(--textPrimary);
     background: var(--bgColor);
     border-top: 1px solid rgba(255,255,255,0.08);
+    white-space: nowrap;
+    overflow: hidden;
+    z-index: 1;
+}
+.game:not(:focus) .composition{
+    filter: blur(5px);
+}
+.game:not(:focus) .cursor{
+    visibility: hidden;
 }
 .composition_label{
     color: var(--textSecondary);
@@ -192,6 +202,12 @@ div.word{
 .composition_hint{
     color: var(--textSecondary);
     font-size: 0.85rem;
+    white-space: nowrap;
+}
+@media (max-width: 1180px) {
+    .composition_hint{
+        display: none;
+    }
 }
 @keyframes slotReplace{
     0%{ transform: translateY(0); }

@@ -122,6 +122,22 @@ describe('Zhuyin reading buffer', () => {
     assert.deepEqual(gradeSyllable('ㄅㄧㄢ_', 'ㄅㄢ_'), [true, false, true, true]);
   });
 
+  it('marks an extra committed slot as a wrong syllable', () => {
+    assert.deepEqual(gradeSyllable('ㄢ_', 'ㄅㄢ_'), [false, true]);
+  });
+
+  it('does not treat retyping the same slot symbol as a replacement', () => {
+    const first = insertSymbol(emptyBuffer(), 'ㄅ');
+    const again = applySymbol(first, 'ㄅ');
+    assert.equal(again.type, 'update');
+    if (again.type !== 'update') return;
+    assert.equal(again.replaced, false);
+    const replaced = applySymbol(again.buffer, 'ㄆ');
+    assert.equal(replaced.type, 'update');
+    if (replaced.type !== 'update') return;
+    assert.equal(replaced.replaced, true);
+  });
+
   it('treats a replaced-then-corrected reading as the committed result', () => {
     let buffer = insertSymbol(emptyBuffer(), 'ㄅ');
     buffer = insertSymbol(buffer, 'ㄆ');

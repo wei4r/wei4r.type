@@ -4,6 +4,7 @@ import { composedPhonetic, slotKind, type ReadingBuffer } from "../zhuyin/readin
 interface CompositionBarProps {
   composition: ReadingBuffer;
   replacedSlot: string | null;
+  replaceSeq: number;
 }
 
 const SLOTS: { key: keyof ReadingBuffer; label: string }[] = [
@@ -12,7 +13,7 @@ const SLOTS: { key: keyof ReadingBuffer; label: string }[] = [
   { key: 'rime', label: '韻母' },
 ];
 
-export default function CompositionBar({ composition, replacedSlot }: CompositionBarProps) {
+export default function CompositionBar({ composition, replacedSlot, replaceSeq }: CompositionBarProps) {
   const preview = composedPhonetic(composition);
   const replacedKind = replacedSlot ? slotKind(replacedSlot) : null;
 
@@ -26,7 +27,7 @@ export default function CompositionBar({ composition, replacedSlot }: Compositio
           const replaced = replacedKind === slot.key;
           return (
             <div
-              key={slot.key}
+              key={replaced ? `${slot.key}-${replaceSeq}` : slot.key}
               className={`${styles.composition_slot} ${value ? styles.composition_slot_filled : ''} ${replaced ? styles.composition_slot_replaced : ''}`}
             >
               <span className={styles.composition_slot_label}>{slot.label}</span>

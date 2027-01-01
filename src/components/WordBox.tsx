@@ -10,11 +10,12 @@ interface WordProps {
 }
 const WordBox: React.FC<WordProps> = ({ wordObj, activeSyllableIndex = null }) => {
   const { letterArr, isCorrect } = wordObj;
-  const spans = syllableSpansFor(wordObj);
-  const activeSpan = activeSyllableIndex !== null ? spans[activeSyllableIndex] : undefined;
+  const activeSpan = activeSyllableIndex !== null
+    ? syllableSpansFor(wordObj)[activeSyllableIndex]
+    : undefined;
 
   return (
-    <div className={styles.word_box}>
+    <div className={styles.word_box} data-word-box="">
       <div className={`${styles.chinese} ${isCorrect === null ? '' : isCorrect ? styles.correct : styles.incorrect}`}>
         {wordObj.word}
       </div>

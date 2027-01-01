@@ -10,7 +10,7 @@ import { initializeGame } from '../logic';
 import { useLogic } from '../hooks/useLogic';
 
 export default function Game() {
-	const {countdown, time, setTime, restart, wordObjs, setWordObjs, cursorRef, gameRef, scoreboard, composition, replacedSlot, currentWordIndex, currentSyllableIndex} = useLogic();
+	const {countdown, time, setTime, restart, wordObjs, setWordObjs, cursorRef, gameRef, scoreboard, composition, replacedSlot, replaceSeq, currentWordIndex, currentSyllableIndex} = useLogic();
 
 	useEffect(() => {
     initializeGame(setWordObjs, gameRef);
@@ -27,6 +27,7 @@ export default function Game() {
 					gameRef={gameRef}
 					composition={composition}
 					replacedSlot={replacedSlot}
+					replaceSeq={replaceSeq}
 					currentWordIndex={currentWordIndex}
 					currentSyllableIndex={currentSyllableIndex}
 				/> 

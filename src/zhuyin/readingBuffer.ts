@@ -46,10 +46,6 @@ export const DACHEN_KEY_TO_ZHUYIN: Record<string, string> = {
   '6': 'ˊ', '3': 'ˇ', '4': 'ˋ', '7': '˙',
 };
 
-const ZHUYIN_TO_DACHEN: Record<string, string> = Object.fromEntries(
-  Object.entries(DACHEN_KEY_TO_ZHUYIN).map(([key, symbol]) => [symbol, key]),
-);
-
 export function emptyBuffer(): ReadingBuffer {
   return { initial: null, medial: null, rime: null, tone: null };
 }
@@ -191,7 +187,6 @@ export function readingsMatch(committed: string, expected: string): boolean {
  */
 export function gradeSyllable(expected: string, committed: string): boolean[] {
   const expectedLetters = expected.split('');
-  const expectedBuf = parseReading(expected);
   const committedBuf = parseReading(committed);
   const grades = expectedLetters.map((letter) => {
     const kind = slotKind(letter);
@@ -206,10 +201,6 @@ export function gradeSyllable(expected: string, committed: string): boolean[] {
     grades[0] = false;
   }
   return grades;
-}
-
-export function dachenKeyFor(symbol: string): string | undefined {
-  return ZHUYIN_TO_DACHEN[symbol];
 }
 
 export type ApplyResult =
@@ -233,6 +224,6 @@ export function applySymbol(buffer: ReadingBuffer, symbol: string): ApplyResult 
     return { type: 'commit', buffer: committed, reading: composedReading(committed) };
   }
 
-  const replaced = buffer[kind] !== null;
+  const replaced = buffer[kind] !== null && buffer[kind] !== symbol;
   return { type: 'update', buffer: insertSymbol(buffer, symbol), replaced };
 }

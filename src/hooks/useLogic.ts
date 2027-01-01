@@ -22,13 +22,14 @@ interface UseLogicReturn {
   scoreboard: number[];
   composition: ReadingBuffer;
   replacedSlot: string | null;
+  replaceSeq: number;
   currentWordIndex: number;
   currentSyllableIndex: number;
 }
 
 export const useLogic = (): UseLogicReturn => {
   const [time, setTime] = useState<number>(30000);
-  const { wordObjs, setWordObjs, cursorRef, gameRef, typingState, setTypingState, reset, scoreboard, composition, replacedSlot, currentWordIndex, currentSyllableIndex } = useTypingGame();
+  const { wordObjs, setWordObjs, cursorRef, gameRef, typingState, setTypingState, reset, scoreboard, composition, replacedSlot, replaceSeq, currentWordIndex, currentSyllableIndex } = useTypingGame();
   const { countdown, startCountdown, resetCountdown } = useCountdown(time);
   
   if (typingState === 'start') {
@@ -60,6 +61,7 @@ export const useLogic = (): UseLogicReturn => {
     scoreboard,
     composition,
     replacedSlot,
+    replaceSeq,
     currentWordIndex,
     currentSyllableIndex,
   };

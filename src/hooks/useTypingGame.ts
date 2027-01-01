@@ -3,8 +3,6 @@ import { getRandomWords, WordObj, validKeysSet } from '../utils';
 import { updateCursor, resetCursorState } from "../logic";
 import {
   updateWordCorrect,
-  getYPosition,
-  getXPosition,
   syllableSpansFor,
   setCurrentLetter,
   applyCommittedSyllable,
@@ -18,6 +16,13 @@ import {
   isEmpty,
   type ReadingBuffer,
 } from "../zhuyin/readingBuffer";
+import {
+  readWordBoxOffsetTops,
+  shouldIgnoreModifierEvent,
+  shouldStartCountdown,
+  startsNewLine,
+  undoIncorrectWordScore,
+} from "../gameSession";
 
 type TypingState = 'idle' | 'start' | 'typing' | 'end';
 
@@ -27,12 +32,20 @@ const useTypingGame = () => {
   const [currentSyllableIndex, setCurrentSyllableIndex] = useState<number>(0);
   const [composition, setComposition] = useState<ReadingBuffer>(emptyBuffer());
   const [replacedSlot, setReplacedSlot] = useState<string | null>(null);
+  const [replaceSeq, setReplaceSeq] = useState<number>(0);
   const [typingState, setTypingState] = useState<TypingState>('idle');
   const [scoreboard, setScoreboard] = useState<number[]>([0,0]);
   const cursorRef = useRef<HTMLDivElement>(null);
   const gameRef = useRef<HTMLDivElement>(null);
+  const lineTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [wordnum, setWordNum] = useState<number>(0);
-  const [rightmost, setRightmost] = useState<number>(0);
+
+  const clearLineTimer = (): void => {
+    if (lineTimerRef.current !== null) {
+      clearTimeout(lineTimerRef.current);
+      lineTimerRef.current = null;
+    }
+  };
 
   const finishWord = useCallback((
     updatedWordObjs: WordObj[],
@@ -52,28 +65,31 @@ const useTypingGame = () => {
     }
     setWordObjs(updatedWordObjs);
 
-    const yPosition = getYPosition(cursorRef);
-    const xPosition = getXPosition(cursorRef);
+    const offsetTops = readWordBoxOffsetTops(gameRef.current);
+    if (!startsNewLine(offsetTops, nextWordIndex)) return;
 
-    if (wordnum > 0 && rightmost && xPosition > rightmost - 70) {
-      const linesToRemove = wordnum;
-      setWordNum(nextWordIndex - linesToRemove);
-
-      setTimeout(() => {
-        const newWords = getRandomWords(linesToRemove);
-        setWordObjs((prev: WordObj[]) => [...prev.slice(linesToRemove), ...newWords]);
-        setCurrentWordIndex((prev: number) => prev - linesToRemove);
-        setCurrentSyllableIndex(0);
-        resetCursorState();
-        updateCursor(cursorRef);
-      }, 16);
-    } else if (yPosition > 297 && wordnum === 0) {
-      setWordNum(wordIndex);
+    if (wordnum === 0) {
+      setWordNum(nextWordIndex);
+      return;
     }
-  }, [wordnum, rightmost]);
+
+    const linesToRemove = wordnum;
+    clearLineTimer();
+    lineTimerRef.current = setTimeout(() => {
+      lineTimerRef.current = null;
+      const newWords = getRandomWords(linesToRemove);
+      setWordObjs((prev: WordObj[]) => [...prev.slice(linesToRemove), ...newWords]);
+      setCurrentWordIndex((prev: number) => Math.max(0, prev - linesToRemove));
+      setWordNum(Math.max(0, nextWordIndex - linesToRemove));
+      resetCursorState();
+      updateCursor(cursorRef);
+    }, 16);
+  }, [wordnum]);
 
   const handleKeyDown = useCallback((event: KeyboardEvent): void => {
     if (typingState === 'end') return;
+    if (shouldIgnoreModifierEvent(event)) return;
+
     const { key, code } = event;
     if (gameRef.current && document.activeElement !== gameRef.current) gameRef.current.focus();
     if (code === "Slash" || key === " ") {
@@ -81,10 +97,6 @@ const useTypingGame = () => {
     }
     if (!validKeysSet.has(key) && key !== " ") return;
     if (wordObjs.length === 0 || !wordObjs[currentWordIndex]) return;
-
-    if (typingState === 'idle') {
-      setTypingState('start');
-    }
 
     if (key === 'Backspace') {
       if (!isEmpty(composition)) {
@@ -109,7 +121,7 @@ const useTypingGame = () => {
         const previousWordIndex = currentWordIndex - 1;
         const previousWord = wordObjs[previousWordIndex];
 
-        if (!previousWord.isCorrect) {
+        if (previousWord.isCorrect === false) {
           const spans = syllableSpansFor(previousWord);
           const lastSyllable = Math.max(spans.length - 1, 0);
           const updatedWordObjs = [...wordObjs];
@@ -119,6 +131,7 @@ const useTypingGame = () => {
           setCurrentWordIndex(previousWordIndex);
           setCurrentSyllableIndex(lastSyllable);
           setComposition(emptyBuffer());
+          setScoreboard((prev) => undoIncorrectWordScore(prev, previousWord.word.length));
         }
         updateCursor(cursorRef);
         return;
@@ -132,9 +145,18 @@ const useTypingGame = () => {
     const result = applySymbol(composition, symbol);
     if (result.type === 'ignore') return;
 
+    if (typingState === 'idle' && shouldStartCountdown(result.type)) {
+      setTypingState('start');
+    }
+
     if (result.type === 'update') {
       setComposition(result.buffer);
-      setReplacedSlot(result.replaced ? symbol : null);
+      if (result.replaced) {
+        setReplacedSlot(symbol);
+        setReplaceSeq((prev) => prev + 1);
+      } else {
+        setReplacedSlot(null);
+      }
       updateCursor(cursorRef);
       return;
     }
@@ -162,11 +184,8 @@ const useTypingGame = () => {
       return;
     }
 
-    if (getXPosition(cursorRef) > rightmost) {
-      setRightmost(getXPosition(cursorRef));
-    }
     finishWord(updatedWordObjs, currentWordIndex);
-  }, [composition, wordObjs, currentWordIndex, currentSyllableIndex, typingState, rightmost, finishWord]);
+  }, [composition, wordObjs, currentWordIndex, currentSyllableIndex, typingState, finishWord]);
 
   useEffect(() => {
     window.addEventListener('keydown', handleKeyDown);
@@ -177,16 +196,21 @@ const useTypingGame = () => {
     updateCursor(cursorRef);
   }, [composition, wordObjs, currentSyllableIndex]);
 
+  useEffect(() => {
+    return () => clearLineTimer();
+  }, []);
+
   const reset = (): void => {
+    clearLineTimer();
     setWordObjs([]);
     setCurrentWordIndex(0);
     setCurrentSyllableIndex(0);
     setComposition(emptyBuffer());
     setReplacedSlot(null);
+    setReplaceSeq(0);
     setTypingState('idle');
     setScoreboard([0,0]);
     setWordNum(0);
-    setRightmost(0);
     resetCursorState();
     updateCursor(cursorRef);
   };
@@ -202,6 +226,7 @@ const useTypingGame = () => {
     scoreboard,
     composition,
     replacedSlot,
+    replaceSeq,
     currentWordIndex,
     currentSyllableIndex,
   };

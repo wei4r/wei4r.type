@@ -11,6 +11,7 @@ interface WordContainerProps {
   cursorRef: React.RefObject<HTMLDivElement>;
   composition: ReadingBuffer;
   replacedSlot: string | null;
+  replaceSeq: number;
   currentWordIndex: number;
   currentSyllableIndex: number;
 }
@@ -21,6 +22,7 @@ const WordContainer = ({
   cursorRef,
   composition,
   replacedSlot,
+  replaceSeq,
   currentWordIndex,
   currentSyllableIndex,
 }: WordContainerProps) => {
@@ -36,10 +38,10 @@ const WordContainer = ({
         ))}
       </div>
       <div ref={cursorRef} className={styles.cursor}></div>
-      {wordObjs.length > 0 && <div className={styles.focus_error}>Click here to focus</div>}
       {wordObjs.length > 0 && (
-        <CompositionBar composition={composition} replacedSlot={replacedSlot} />
+        <CompositionBar composition={composition} replacedSlot={replacedSlot} replaceSeq={replaceSeq} />
       )}
+      {wordObjs.length > 0 && <div className={styles.focus_error}>Click here to focus</div>}
     </div>
   );
 };

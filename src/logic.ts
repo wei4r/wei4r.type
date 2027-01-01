@@ -1,10 +1,6 @@
-import { WordObj, getRandomWords, alter_key } from './utils';
+import { WordObj, getRandomWords } from './utils';
 import { gradeSyllable, splitPronunciation, type SyllableSpan } from './zhuyin/readingBuffer';
-
-export function checkCorrect(key: string, expected: string): boolean {
-    if (key === ' ') key = '_';
-    return key === expected || key === alter_key[expected];
-}
+import { evaluateWordCorrect } from './gameSession';
 
 interface CursorState {
     lastTop: number;
@@ -46,27 +42,9 @@ export const resetCursorState = (): void => {
 };
 
 export const updateWordCorrect = (currentWordObj: WordObj): WordObj => {
-    const letterArr = currentWordObj.letterArr;
-    let isCorrect: boolean | null = true;
-    let hasNull = false;
-    
-    for (const letterObj of letterArr) {
-        if (letterObj.isCorrect === null) {
-            hasNull = true;
-        } else if (letterObj.isCorrect === false) {
-            isCorrect = false;
-            break;
-        }
-    }
-    
-    if (hasNull) {
-        isCorrect = null;
-    }
-    
     return {
         ...currentWordObj,
-        letterArr,
-        isCorrect,
+        isCorrect: evaluateWordCorrect(currentWordObj),
     };
 }
 
@@ -112,35 +90,8 @@ export const clearCommittedSyllable = (wordObj: WordObj, syllableIndex: number):
             current: index === span.start,
         };
     });
-    return updateWordCorrect({ ...wordObj, letterArr, isCorrect: null });
+    return updateWordCorrect({ ...wordObj, letterArr });
 };
-
-export const moveCurrent = (currentWordObj: WordObj, cursorPosition: number, direction: number, key: string): WordObj => {
-    if (direction === 1) {
-        if (cursorPosition + 1 < currentWordObj.letterArr.length) {
-            currentWordObj.letterArr[cursorPosition + 1] = {
-                ...currentWordObj.letterArr[cursorPosition + 1],
-                current: true
-            };
-        }
-        currentWordObj.letterArr[cursorPosition] = {
-            ...currentWordObj.letterArr[cursorPosition],
-            isCorrect: checkCorrect(key, currentWordObj.letterArr[cursorPosition].letter),
-            current: false
-        };
-    } else if (direction === -1) {
-        currentWordObj.letterArr[cursorPosition - 1] = {
-            ...currentWordObj.letterArr[cursorPosition - 1],
-            isCorrect: null,
-            current: true,
-        };
-        currentWordObj.letterArr[cursorPosition] = {
-            ...currentWordObj.letterArr[cursorPosition],
-            current: false,
-        };
-    }
-    return currentWordObj;
-}
 
 export const initializeGame = (setWordObjs: React.Dispatch<React.SetStateAction<WordObj[]>>, gameRef: React.RefObject<HTMLDivElement>): void => {
     const randomWords = getRandomWords(25);
@@ -148,21 +99,3 @@ export const initializeGame = (setWordObjs: React.Dispatch<React.SetStateAction<
     setWordObjs(randomWords);
     if (gameRef.current) gameRef.current.focus();
 };
-
-const getYPosition = (cursorRef: React.MutableRefObject<HTMLDivElement | null>): number => {
-    if (cursorRef.current) {
-        const rect = cursorRef.current.getBoundingClientRect();
-        return rect.top;
-    }
-    return 0;
-};
-
-const getXPosition = (cursorRef: React.MutableRefObject<HTMLDivElement | null>): number => {
-    if (cursorRef.current) {
-        const rect = cursorRef.current.getBoundingClientRect();
-        return rect.left;
-    }
-    return 0;
-};
-
-export { getYPosition, getXPosition };
