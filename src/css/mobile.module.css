@@ -1,0 +1,184 @@
+.page {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding:
+        max(24px, env(safe-area-inset-top))
+        max(20px, env(safe-area-inset-right))
+        max(24px, env(safe-area-inset-bottom))
+        max(20px, env(safe-area-inset-left));
+    background:
+        radial-gradient(circle at top, rgba(255, 222, 89, 0.12), transparent 42%),
+        var(--bgColor);
+    color: var(--textPrimary);
+    overflow: auto;
+}
+
+.card {
+    width: min(100%, 360px);
+    padding: 28px 22px 24px;
+    border: 1px solid rgba(255, 222, 89, 0.22);
+    border-radius: 20px;
+    background: rgba(8, 16, 40, 0.92);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+    text-align: center;
+    animation: rise 420ms ease both;
+}
+
+.wordmark {
+    margin: 0 0 18px;
+    color: var(--primaryColor);
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    line-height: 1.1;
+}
+
+.keys {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin: 0 0 22px;
+    padding: 0;
+    list-style: none;
+}
+
+.key {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-bottom-width: 3px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #1a2748 0%, #101a33 100%);
+    color: #fff;
+    font-size: 22px;
+    line-height: 1;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.headline {
+    margin: 0;
+    color: #fff;
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.body {
+    margin: 10px 0 0;
+    color: #d5d8e2;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.5;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 22px;
+}
+
+.button,
+.github {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.button {
+    height: 44px;
+    border: 0;
+    background: var(--primaryColor);
+    color: #1a1400;
+}
+
+.button:hover {
+    background: #ffe58a;
+    color: #1a1400;
+}
+
+.buttonSecondary {
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: transparent;
+    color: #fff;
+}
+
+.buttonSecondary:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+}
+
+.github {
+    margin-top: 16px;
+    color: #d5d8e2;
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.button:focus-visible,
+.github:focus-visible {
+    outline: 2px solid var(--primaryColor);
+    outline-offset: 3px;
+}
+
+.button:hover,
+.github:hover {
+    filter: brightness(1.06);
+}
+
+.status {
+    min-height: 1.2em;
+    margin: 12px 0 0;
+    color: var(--primaryColor);
+    font-size: 14px;
+}
+
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .card {
+        animation: none;
+    }
+}
+
+@media (max-width: 360px) {
+    .headline {
+        font-size: 24px;
+    }
+
+    .body {
+        font-size: 15px;
+    }
+
+    .key {
+        width: 42px;
+        height: 42px;
+        font-size: 20px;
+    }
+}

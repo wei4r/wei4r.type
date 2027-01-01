@@ -22,6 +22,7 @@ export default function App() {
     <div className={styles.main}>
       <Head>
         <title>wei4r.type</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
       </Head>
       <main className={styles.main}>
         {isMobile ? (
