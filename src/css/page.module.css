@@ -43,9 +43,10 @@
     margin: 10% 4% 6% 4%;
     /* margin: 8%; */
     line-height:35px;
-    height:285px;
+    height: 384px;
     overflow: hidden;
     position: relative;
+    padding-bottom: 96px;
 }
 div .game:focus{
     outline:0;
@@ -57,6 +58,8 @@ div .game:focus{
     justify-content: space-evenly;
     filter: blur(5px);
     color: var(--textSecondary);
+    max-height: 285px;
+    overflow: hidden;
 }
 .game:focus .words{
     filter: blur(0);
@@ -126,6 +129,74 @@ div.word{
 }
 .letter{
     font-size: 20px;
+}
+.composing{
+    color: #fff;
+    text-shadow: 0 0 8px rgba(255, 222, 89, 0.45);
+}
+.composition{
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 10px 12px 4px;
+    color: var(--textPrimary);
+    background: var(--bgColor);
+    border-top: 1px solid rgba(255,255,255,0.08);
+}
+.composition_label{
+    color: var(--textSecondary);
+    font-size: 0.95rem;
+}
+.composition_preview{
+    min-width: 4.5rem;
+    font-size: 1.8rem;
+    letter-spacing: 0.08em;
+    color: var(--primaryColor);
+}
+.composition_slots{
+    display: flex;
+    gap: 8px;
+}
+.composition_slot{
+    min-width: 64px;
+    padding: 4px 8px 6px;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 8px;
+    text-align: center;
+    color: var(--textSecondary);
+}
+.composition_slot_filled{
+    color: var(--textPrimary);
+    border-color: rgba(255, 222, 89, 0.45);
+}
+.composition_slot_replaced{
+    animation: slotReplace 0.45s ease;
+    border-color: var(--primaryColor);
+    color: var(--primaryColor);
+}
+.composition_slot_label{
+    display: block;
+    font-size: 0.75rem;
+    color: var(--textSecondary);
+}
+.composition_slot_value{
+    display: block;
+    font-size: 1.35rem;
+    line-height: 1.2;
+}
+.composition_hint{
+    color: var(--textSecondary);
+    font-size: 0.85rem;
+}
+@keyframes slotReplace{
+    0%{ transform: translateY(0); }
+    40%{ transform: translateY(-3px); }
+    100%{ transform: translateY(0); }
 }
 
 .chinese.correct{

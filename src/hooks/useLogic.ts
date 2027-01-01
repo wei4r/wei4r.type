@@ -3,6 +3,7 @@ import useTypingGame from '../hooks/useTypingGame';
 import { useCountdown } from '../hooks/useCountDown';
 import { initializeGame } from '../logic';
 import { WordObj } from '../utils';
+import { type ReadingBuffer } from '../zhuyin/readingBuffer';
 
 type TypingState = 'idle' | 'start' | 'typing' | 'end';
 type LoadingState = 'loading' | 'ready' | 'error';
@@ -19,11 +20,15 @@ interface UseLogicReturn {
   typingState: TypingState;
   setTypingState: (state: TypingState) => void;
   scoreboard: number[];
+  composition: ReadingBuffer;
+  replacedSlot: string | null;
+  currentWordIndex: number;
+  currentSyllableIndex: number;
 }
 
 export const useLogic = (): UseLogicReturn => {
   const [time, setTime] = useState<number>(30000);
-  const { wordObjs, setWordObjs, cursorRef, gameRef, typingState, setTypingState, reset, scoreboard } = useTypingGame();
+  const { wordObjs, setWordObjs, cursorRef, gameRef, typingState, setTypingState, reset, scoreboard, composition, replacedSlot, currentWordIndex, currentSyllableIndex } = useTypingGame();
   const { countdown, startCountdown, resetCountdown } = useCountdown(time);
   
   if (typingState === 'start') {
@@ -52,6 +57,10 @@ export const useLogic = (): UseLogicReturn => {
     gameRef, 
     typingState, 
     setTypingState, 
-    scoreboard
+    scoreboard,
+    composition,
+    replacedSlot,
+    currentWordIndex,
+    currentSyllableIndex,
   };
 };

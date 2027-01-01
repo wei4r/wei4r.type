@@ -1,16 +1,32 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { getRandomWords, WordObj, validKeysSet } from '../utils';
 import { updateCursor, resetCursorState } from "../logic";
-import { updateWordCorrect, moveCurrent, getYPosition, getXPosition } from "../logic";
-import { useDebounce, useRAFThrottle } from './useDebounce';
+import {
+  updateWordCorrect,
+  getYPosition,
+  getXPosition,
+  syllableSpansFor,
+  setCurrentLetter,
+  applyCommittedSyllable,
+  clearCommittedSyllable,
+} from "../logic";
+import {
+  applySymbol,
+  emptyBuffer,
+  keyToSymbol,
+  popSlot,
+  isEmpty,
+  type ReadingBuffer,
+} from "../zhuyin/readingBuffer";
 
 type TypingState = 'idle' | 'start' | 'typing' | 'end';
 
 const useTypingGame = () => {
   const [wordObjs, setWordObjs] = useState<WordObj[]>([]);
   const [currentWordIndex, setCurrentWordIndex] = useState<number>(0);
-  const [userInput, setUserInput] = useState<string>('');
-  const [cursorPosition, setCursorPosition] = useState<number>(0);
+  const [currentSyllableIndex, setCurrentSyllableIndex] = useState<number>(0);
+  const [composition, setComposition] = useState<ReadingBuffer>(emptyBuffer());
+  const [replacedSlot, setReplacedSlot] = useState<string | null>(null);
   const [typingState, setTypingState] = useState<TypingState>('idle');
   const [scoreboard, setScoreboard] = useState<number[]>([0,0]);
   const cursorRef = useRef<HTMLDivElement>(null);
@@ -18,129 +34,163 @@ const useTypingGame = () => {
   const [wordnum, setWordNum] = useState<number>(0);
   const [rightmost, setRightmost] = useState<number>(0);
 
+  const finishWord = useCallback((
+    updatedWordObjs: WordObj[],
+    wordIndex: number,
+  ): void => {
+    if (updatedWordObjs[wordIndex].isCorrect) setScoreboard(prev => [prev[0]+updatedWordObjs[wordIndex].word.length, prev[1]]);
+    else setScoreboard(prev => [prev[0], prev[1]+updatedWordObjs[wordIndex].word.length]);
+
+    const nextWordIndex = wordIndex + 1;
+    setCurrentWordIndex(nextWordIndex);
+    setCurrentSyllableIndex(0);
+    setComposition(emptyBuffer());
+    setReplacedSlot(null);
+
+    if (updatedWordObjs[nextWordIndex]) {
+      updatedWordObjs[nextWordIndex] = setCurrentLetter(updatedWordObjs[nextWordIndex], 0);
+    }
+    setWordObjs(updatedWordObjs);
+
+    const yPosition = getYPosition(cursorRef);
+    const xPosition = getXPosition(cursorRef);
+
+    if (wordnum > 0 && rightmost && xPosition > rightmost - 70) {
+      const linesToRemove = wordnum;
+      setWordNum(nextWordIndex - linesToRemove);
+
+      setTimeout(() => {
+        const newWords = getRandomWords(linesToRemove);
+        setWordObjs((prev: WordObj[]) => [...prev.slice(linesToRemove), ...newWords]);
+        setCurrentWordIndex((prev: number) => prev - linesToRemove);
+        setCurrentSyllableIndex(0);
+        resetCursorState();
+        updateCursor(cursorRef);
+      }, 16);
+    } else if (yPosition > 297 && wordnum === 0) {
+      setWordNum(wordIndex);
+    }
+  }, [wordnum, rightmost]);
+
   const handleKeyDown = useCallback((event: KeyboardEvent): void => {
     if (typingState === 'end') return;
-    const {key, code} = event;
+    const { key, code } = event;
     if (gameRef.current && document.activeElement !== gameRef.current) gameRef.current.focus();
-    if (code === "Slash") {
+    if (code === "Slash" || key === " ") {
       event.preventDefault();
     }
-    if (!validKeysSet.has(key)) return;
-    if(typingState === 'idle'){
+    if (!validKeysSet.has(key) && key !== " ") return;
+    if (wordObjs.length === 0 || !wordObjs[currentWordIndex]) return;
+
+    if (typingState === 'idle') {
       setTypingState('start');
     }
 
     if (key === 'Backspace') {
-      if (cursorPosition === 0 && currentWordIndex > 0) {
-        // At the start of a word, go back
-        const previousWordIndex = currentWordIndex - 1;
-        const previousWord = wordObjs[previousWordIndex];
-        
-        if (!previousWord.isCorrect) {
-          // Previous word is incorrect, move back
-          setCurrentWordIndex(previousWordIndex);
-          setCursorPosition(previousWord.letterArr.length - 1);
-          setUserInput(previousWord.word.slice(0, -1));
-          const updatedWordObjs = [...wordObjs];
-          // Reset the current word
-          updatedWordObjs[currentWordIndex].letterArr[0].current=false;
-          // Set the last letter of the previous word as current
-          updatedWordObjs[previousWordIndex].letterArr[previousWord.letterArr.length - 1].current = true;
-          updatedWordObjs[previousWordIndex].letterArr[previousWord.letterArr.length - 1].isCorrect = null;
-          setWordObjs(updatedWordObjs);
-        }
-        // If previous word is correct, do nothing
+      if (!isEmpty(composition)) {
+        setComposition(popSlot(composition));
+        setReplacedSlot(null);
         updateCursor(cursorRef);
         return;
       }
-      if (cursorPosition < 0) return;
-      setUserInput((prev) => prev.slice(0, -1));
-      setCursorPosition((prev) => prev - 1);
 
-      const updatedWordObjs = [...wordObjs];
-      const currentWordObj = moveCurrent(updatedWordObjs[currentWordIndex], cursorPosition, -1, '');
-      updatedWordObjs[currentWordIndex] = updateWordCorrect(currentWordObj);
+      if (currentSyllableIndex > 0) {
+        const previousSyllable = currentSyllableIndex - 1;
+        const updatedWordObjs = [...wordObjs];
+        updatedWordObjs[currentWordIndex] = clearCommittedSyllable(updatedWordObjs[currentWordIndex], previousSyllable);
+        setWordObjs(updatedWordObjs);
+        setCurrentSyllableIndex(previousSyllable);
+        setComposition(emptyBuffer());
+        updateCursor(cursorRef);
+        return;
+      }
+
+      if (currentWordIndex > 0) {
+        const previousWordIndex = currentWordIndex - 1;
+        const previousWord = wordObjs[previousWordIndex];
+
+        if (!previousWord.isCorrect) {
+          const spans = syllableSpansFor(previousWord);
+          const lastSyllable = Math.max(spans.length - 1, 0);
+          const updatedWordObjs = [...wordObjs];
+          updatedWordObjs[currentWordIndex] = setCurrentLetter(updatedWordObjs[currentWordIndex], -1);
+          updatedWordObjs[previousWordIndex] = clearCommittedSyllable(previousWord, lastSyllable);
+          setWordObjs(updatedWordObjs);
+          setCurrentWordIndex(previousWordIndex);
+          setCurrentSyllableIndex(lastSyllable);
+          setComposition(emptyBuffer());
+        }
+        updateCursor(cursorRef);
+        return;
+      }
+      return;
+    }
+
+    const symbol = keyToSymbol(key);
+    if (!symbol) return;
+
+    const result = applySymbol(composition, symbol);
+    if (result.type === 'ignore') return;
+
+    if (result.type === 'update') {
+      setComposition(result.buffer);
+      setReplacedSlot(result.replaced ? symbol : null);
+      updateCursor(cursorRef);
+      return;
+    }
+
+    const updatedWordObjs = [...wordObjs];
+    const committedWord = applyCommittedSyllable(
+      updatedWordObjs[currentWordIndex],
+      currentSyllableIndex,
+      result.reading,
+    );
+    updatedWordObjs[currentWordIndex] = updateWordCorrect(committedWord);
+    setComposition(emptyBuffer());
+    setReplacedSlot(null);
+
+    const spans = syllableSpansFor(updatedWordObjs[currentWordIndex]);
+    if (currentSyllableIndex + 1 < spans.length) {
+      const nextSyllable = currentSyllableIndex + 1;
+      updatedWordObjs[currentWordIndex] = setCurrentLetter(
+        updatedWordObjs[currentWordIndex],
+        spans[nextSyllable].start,
+      );
+      setCurrentSyllableIndex(nextSyllable);
       setWordObjs(updatedWordObjs);
       updateCursor(cursorRef);
       return;
     }
 
-    setUserInput((prev) => prev + key);
-    setCursorPosition((prev) => prev + 1);
-    
-    const updatedWordObjs = [...wordObjs];
-    const currentWordObj = moveCurrent(updatedWordObjs[currentWordIndex], cursorPosition, 1, key);
-    updatedWordObjs[currentWordIndex] = updateWordCorrect(currentWordObj);
-    setWordObjs(updatedWordObjs);
-
-    if(getXPosition(cursorRef) > rightmost){ 
+    if (getXPosition(cursorRef) > rightmost) {
       setRightmost(getXPosition(cursorRef));
     }
+    finishWord(updatedWordObjs, currentWordIndex);
+  }, [composition, wordObjs, currentWordIndex, currentSyllableIndex, typingState, rightmost, finishWord]);
 
-    // Move to the next word if the current word is completed
-    if (cursorPosition + 1 >= currentWordObj.letterArr.length) {
-      if (updatedWordObjs[currentWordIndex].isCorrect)setScoreboard(prev => [prev[0]+updatedWordObjs[currentWordIndex].word.length, prev[1]]);
-      else setScoreboard(prev => [prev[0], prev[1]+updatedWordObjs[currentWordIndex].word.length]);
-
-      const nextWordIndex = currentWordIndex + 1;
-      setCurrentWordIndex(nextWordIndex);
-      
-      // Set the first letter of the next word to current=true
-      updatedWordObjs[nextWordIndex].letterArr[0].current = true;
-      setWordObjs(updatedWordObjs);
-      setCursorPosition(0);
-      setUserInput('');
-
-      // Handle Renew Words When Change to 3rd Line
-      const yPosition = getYPosition(cursorRef);
-      const xPosition = getXPosition(cursorRef);
-    
-      if (wordnum > 0 && rightmost && xPosition > rightmost - 70) {
-        const linesToRemove = wordnum;
-        setWordNum(currentWordIndex - linesToRemove + 1);
-        
-        // Progressive loading: Load new words in background
-        setTimeout(() => {
-          const newWords = getRandomWords(linesToRemove);
-          setWordObjs((prev: WordObj[]) => [...prev.slice(linesToRemove), ...newWords]);
-          setCurrentWordIndex((prev: number) => prev - linesToRemove);
-          setCursorPosition(0);
-          
-          // Reset cursor state when words change significantly
-          resetCursorState();
-          updateCursor(cursorRef);
-        }, 16); // Next frame
-        
-      } else if (yPosition > 297 && wordnum === 0) {
-        const firstLineWordCount = currentWordIndex;
-        setWordNum(firstLineWordCount);
-      }
-
-    }
-  }, [cursorPosition, wordObjs, currentWordIndex, typingState, rightmost, wordnum]);
-
-  useEffect(() => { // Handle user input 
+  useEffect(() => {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleKeyDown]);
 
-  useEffect(() => { // Update cursor - direct call for immediate response
+  useEffect(() => {
     updateCursor(cursorRef);
-  }, [userInput, wordObjs]);
+  }, [composition, wordObjs, currentSyllableIndex]);
 
-  const reset = (): void => { // Reset the game
+  const reset = (): void => {
     setWordObjs([]);
     setCurrentWordIndex(0);
-    setUserInput('');
-    setCursorPosition(0);
+    setCurrentSyllableIndex(0);
+    setComposition(emptyBuffer());
+    setReplacedSlot(null);
     setTypingState('idle');
     setScoreboard([0,0]);
     setWordNum(0);
-    
-    // Reset cursor state when resetting game
+    setRightmost(0);
     resetCursorState();
     updateCursor(cursorRef);
   };
+
   return {
     wordObjs,
     setWordObjs,
@@ -149,7 +199,11 @@ const useTypingGame = () => {
     typingState,
     setTypingState,
     reset,
-    scoreboard
+    scoreboard,
+    composition,
+    replacedSlot,
+    currentWordIndex,
+    currentSyllableIndex,
   };
 };
 

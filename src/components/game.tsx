@@ -10,7 +10,7 @@ import { initializeGame } from '../logic';
 import { useLogic } from '../hooks/useLogic';
 
 export default function Game() {
-	const {countdown, time, setTime, restart, wordObjs, setWordObjs, cursorRef, gameRef, scoreboard} = useLogic();
+	const {countdown, time, setTime, restart, wordObjs, setWordObjs, cursorRef, gameRef, scoreboard, composition, replacedSlot, currentWordIndex, currentSyllableIndex} = useLogic();
 
 	useEffect(() => {
     initializeGame(setWordObjs, gameRef);
@@ -21,7 +21,15 @@ export default function Game() {
 			<Header/>
 			<TimeBar time={countdown} setTime={setTime} restart={restart}/>
 			{countdown > 0 ? 
-				<WordContainer wordObjs={wordObjs} cursorRef={cursorRef} gameRef={gameRef}/> 
+				<WordContainer
+					wordObjs={wordObjs}
+					cursorRef={cursorRef}
+					gameRef={gameRef}
+					composition={composition}
+					replacedSlot={replacedSlot}
+					currentWordIndex={currentWordIndex}
+					currentSyllableIndex={currentSyllableIndex}
+				/> 
 				: <Result scoreboard={scoreboard} time={time}/>
 			}
 			<Restart restart={restart}/>

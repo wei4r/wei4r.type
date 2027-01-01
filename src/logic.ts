@@ -1,4 +1,5 @@
-import { LetterObj, WordObj, getRandomWords, alter_key } from './utils';
+import { WordObj, getRandomWords, alter_key } from './utils';
+import { gradeSyllable, splitPronunciation, type SyllableSpan } from './zhuyin/readingBuffer';
 
 export function checkCorrect(key: string, expected: string): boolean {
     if (key === ' ') key = '_';
@@ -68,6 +69,51 @@ export const updateWordCorrect = (currentWordObj: WordObj): WordObj => {
         isCorrect,
     };
 }
+
+export const syllableSpansFor = (wordObj: WordObj): SyllableSpan[] => {
+    return splitPronunciation(wordObj.pronunciation || wordObj.letterArr.map((letter) => letter.letter).join(''));
+};
+
+export const setCurrentLetter = (wordObj: WordObj, index: number): WordObj => {
+    return {
+        ...wordObj,
+        letterArr: wordObj.letterArr.map((letter, letterIndex) => ({
+            ...letter,
+            current: letterIndex === index,
+        })),
+    };
+};
+
+export const applyCommittedSyllable = (wordObj: WordObj, syllableIndex: number, committed: string): WordObj => {
+    const spans = syllableSpansFor(wordObj);
+    const span = spans[syllableIndex];
+    if (!span) return wordObj;
+    const grades = gradeSyllable(span.reading, committed);
+    const letterArr = wordObj.letterArr.map((letter, index) => {
+        if (index < span.start || index > span.end) return { ...letter, current: false };
+        return {
+            ...letter,
+            isCorrect: grades[index - span.start] ?? false,
+            current: false,
+        };
+    });
+    return updateWordCorrect({ ...wordObj, letterArr });
+};
+
+export const clearCommittedSyllable = (wordObj: WordObj, syllableIndex: number): WordObj => {
+    const spans = syllableSpansFor(wordObj);
+    const span = spans[syllableIndex];
+    if (!span) return wordObj;
+    const letterArr = wordObj.letterArr.map((letter, index) => {
+        if (index < span.start || index > span.end) return { ...letter, current: false };
+        return {
+            ...letter,
+            isCorrect: null,
+            current: index === span.start,
+        };
+    });
+    return updateWordCorrect({ ...wordObj, letterArr, isCorrect: null });
+};
 
 export const moveCurrent = (currentWordObj: WordObj, cursorPosition: number, direction: number, key: string): WordObj => {
     if (direction === 1) {

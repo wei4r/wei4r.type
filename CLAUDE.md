@@ -41,9 +41,11 @@ The app uses a custom hooks architecture with clear separation of concerns:
 - `checkCorrect()` - Validates input against expected Zhuyin with alternative key support
 
 **Input Handling**:
-- Supports Zhuyin characters and alternative QWERTY mappings (alter_key object)
-- Backspace can move between words if previous word was incorrect
-- Real-time visual feedback for correct/incorrect letters
+- Composes one syllable at a time in a 注音 reading buffer (聲母 / 介音 / 韻母 / 聲調)
+- A key whose slot is already filled replaces that slot until a tone key or Space commits
+- Supports Zhuyin characters and 大千 QWERTY mappings
+- Backspace removes the last filled slot, then can uncommit the previous syllable
+- Accuracy is judged on the committed syllable; pre-commit corrections are not errors
 
 ### Firebase Integration
 - Visit counter API endpoint at `/api/visit.js`

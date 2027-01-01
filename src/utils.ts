@@ -9,6 +9,7 @@ export interface WordObj {
   isCorrect: boolean | null;
   letterArr: LetterObj[];
   isSkip: boolean;
+  pronunciation: string;
 }
 
 export const validKeysSet: Set<string> = new Set([...'ㄅㄆㄇㄈㄉㄊㄋㄌㄍㄎㄏㄐㄑㄒㄓㄔㄕㄖㄗㄘㄙㄧㄨㄩㄚㄛㄜㄝㄞㄟㄠㄡㄢㄣㄤㄥㄦˊˋˇ˙abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-,./;'.split(''), 'Backspace', ' ']);
@@ -49,6 +50,7 @@ export const getRandomWords = (n: number): WordObj[] => {
     word,
     isCorrect: null,
     isSkip: false,
+    pronunciation,
     letterArr: pronunciation.split('').map(letter => ({
       letter,
       isCorrect: null,
@@ -75,6 +77,7 @@ export const getRandomWordsAsync = async (n: number): Promise<WordObj[]> => {
     word,
     isCorrect: null,
     isSkip: false,
+    pronunciation,
     letterArr: pronunciation.split('').map(letter => ({
       letter,
       isCorrect: null,
