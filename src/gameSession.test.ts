@@ -5,6 +5,7 @@ import {
   evaluateWordCorrect,
   shouldIgnoreModifierEvent,
   shouldStartCountdown,
+  decideLineWrap,
   startsNewLine,
   undoIncorrectWordScore,
 } from './gameSession.ts';
@@ -57,5 +58,12 @@ describe('game session rules', () => {
     assert.equal(startsNewLine(tops, 3), true);
     assert.equal(startsNewLine(tops, 2), false);
     assert.equal(startsNewLine(tops, 5), true);
+  });
+
+  it('records the first wrap, ignores re-entering that wrap, and removes a line on the next wrap', () => {
+    assert.deepEqual(decideLineWrap(true, 6, 0), { action: 'record', wordNum: 6 });
+    assert.deepEqual(decideLineWrap(true, 6, 6), { action: 'none' });
+    assert.deepEqual(decideLineWrap(true, 12, 6), { action: 'remove', linesToRemove: 6 });
+    assert.deepEqual(decideLineWrap(false, 7, 6), { action: 'none' });
   });
 });

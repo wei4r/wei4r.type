@@ -35,6 +35,28 @@ export function evaluateWordCorrect(wordObj: WordObj): boolean | null {
   return !sawFalse;
 }
 
+export type LineWrapDecision =
+  | { action: 'none' }
+  | { action: 'record'; wordNum: number }
+  | { action: 'remove'; linesToRemove: number };
+
+/**
+ * Decide what a line wrap should do.
+ * The first wrap records the first-row word count.
+ * Re-entering that same wrap index is a no-op.
+ * A later wrap past that index removes the first row.
+ */
+export function decideLineWrap(
+  wrapped: boolean,
+  nextWordIndex: number,
+  wordNum: number,
+): LineWrapDecision {
+  if (!wrapped) return { action: 'none' };
+  if (wordNum === 0) return { action: 'record', wordNum: nextWordIndex };
+  if (nextWordIndex <= wordNum) return { action: 'none' };
+  return { action: 'remove', linesToRemove: wordNum };
+}
+
 export function startsNewLine(offsetTops: number[], wordIndex: number): boolean {
   if (wordIndex <= 0 || wordIndex >= offsetTops.length) return false;
   return offsetTops[wordIndex] > offsetTops[wordIndex - 1];

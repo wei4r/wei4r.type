@@ -17,6 +17,7 @@ import {
   type ReadingBuffer,
 } from "../zhuyin/readingBuffer";
 import {
+  decideLineWrap,
   readWordBoxOffsetTops,
   shouldIgnoreModifierEvent,
   shouldStartCountdown,
@@ -66,14 +67,14 @@ const useTypingGame = () => {
     setWordObjs(updatedWordObjs);
 
     const offsetTops = readWordBoxOffsetTops(gameRef.current);
-    if (!startsNewLine(offsetTops, nextWordIndex)) return;
-
-    if (wordnum === 0) {
-      setWordNum(nextWordIndex);
+    const decision = decideLineWrap(startsNewLine(offsetTops, nextWordIndex), nextWordIndex, wordnum);
+    if (decision.action === 'none') return;
+    if (decision.action === 'record') {
+      setWordNum(decision.wordNum);
       return;
     }
 
-    const linesToRemove = wordnum;
+    const linesToRemove = decision.linesToRemove;
     clearLineTimer();
     lineTimerRef.current = setTimeout(() => {
       lineTimerRef.current = null;
